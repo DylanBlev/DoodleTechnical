@@ -34,7 +34,19 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 
-
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,10 +60,27 @@ class MainActivity : ComponentActivity() {
 @Preview (showBackground = true, showSystemUi = true)
 @Composable
 fun DoodleScreen() {
+    val strokes = remember { mutableStateListOf<DoodleStroke>() }
+    var brushSize by remember { mutableFloatStateOf(12f) }
+    var brushColor by remember { mutableStateOf(Color.Black) }
+
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
-        DrawingArea(Modifier.weight(1f))
+        ToolBar(
+            brushSize = brushSize,
+            onBrushSizeChange = { brushSize = it },
+            brushColor = brushColor,
+            onBrushColorChange = { brushColor = it },
+            onClear = { strokes.clear() },
+        )
+
         Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().height(100.dp).border(2.dp, Color.Gray).background(Color(0xFFEEEEEE)).padding(8.dp)) {Text("Tool bar area")}
+
+        DrawingArea(
+            strokes = strokes,
+            modifier = Modifier.weight(1f),
+            brushColor = brushColor,
+            brushSize = brushSize,
+        )
     }
 }
 
@@ -60,15 +89,13 @@ data class DoodleStroke(
     val color: Color,
     val width: Float,
 )
-
 @Composable
 fun DrawingArea(
+    strokes: MutableList<DoodleStroke>,   // now passed in
     modifier: Modifier = Modifier,
     brushColor: Color = Color.Black,
     brushSize: Float = 12f,
 ) {
-    // Finished strokes, plus the stroke currently being drawn.
-    val strokes = remember { mutableStateListOf<DoodleStroke>() }
     val currentPoints = remember { mutableStateListOf<Offset>() }
 
     Canvas(
@@ -126,4 +153,65 @@ private fun DrawScope.drawStroke(points: List<Offset>, color: Color, width: Floa
         lineTo(points.last().x, points.last().y)
     }
     drawPath(path, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private val PALETTE = listOf(
+    Color.Black, Color.Red, Color(0xFFFF9800), Color.Yellow,
+    Color(0xFF4CAF50), Color(0xFF2196F3), Color(0xFF9C27B0), Color(0xFF795548),
+)
+
+@Composable
+fun ToolBar(
+    brushSize: Float,
+    onBrushSizeChange: (Float) -> Unit,
+    brushColor: Color,
+    onBrushColorChange: (Color) -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .border(2.dp, Color.Gray)
+            .background(Color(0xFFEEEEEE))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Brush size
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Size: ${brushSize.toInt()}", Modifier.width(72.dp))
+            Slider(
+                value = brushSize,
+                onValueChange = onBrushSizeChange,
+                valueRange = 2f..60f,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        // Brush color + clear
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(PALETTE) { color ->
+                    val selected = color == brushColor
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(
+                                if (selected) 3.dp else 1.dp,
+                                if (selected) Color.Blue else Color.DarkGray,
+                                CircleShape,
+                            )
+                            .clickable { onBrushColorChange(color) }
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = onClear) { Text("Clear") }
+        }
+    }
 }
