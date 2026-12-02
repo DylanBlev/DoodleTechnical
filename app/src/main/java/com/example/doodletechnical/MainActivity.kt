@@ -51,6 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.doodletechnical.ui.theme.DoodleTechnicalTheme
 
+// starts the app
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// preview of the screen
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DoodleScreenPreview() {
@@ -71,6 +73,7 @@ fun DoodleScreenPreview() {
     }
 }
 
+// layout of screen, toolbar on top and drawing area below
 @Composable
 fun DoodleScreen() {
     val strokes = remember { mutableStateListOf<DoodleStroke>() }
@@ -103,6 +106,7 @@ data class DoodleStroke(
     val width: Float,
 )
 
+// where the user draws
 @Composable
 fun DrawingArea(
     strokes: MutableList<DoodleStroke>,
@@ -118,13 +122,13 @@ fun DrawingArea(
             .border(2.dp, Color.Blue)
             .background(Color.White)
             .clipToBounds()
-            // Tap -> a single dot
+            // tap to draw
             .pointerInput(brushColor, brushSize) {
                 detectTapGestures { offset ->
                     strokes.add(DoodleStroke(listOf(offset), brushColor, brushSize))
                 }
             }
-            // Drag -> a freehand line
+            // drag to draw
             .pointerInput(brushColor, brushSize) {
                 detectDragGestures(
                     onDragStart = { offset ->
@@ -145,12 +149,12 @@ fun DrawingArea(
                 )
             }
     ) {
-        // Reading the state lists here makes Compose redraw automatically.
         strokes.forEach { drawStroke(it.points, it.color, it.width) }
         drawStroke(currentPoints, brushColor, brushSize)
     }
 }
 
+// draws one line
 private fun DrawScope.drawStroke(points: List<Offset>, color: Color, width: Float) {
     if (points.isEmpty()) return
     if (points.size == 1) {
@@ -169,11 +173,13 @@ private fun DrawScope.drawStroke(points: List<Offset>, color: Color, width: Floa
     drawPath(path, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
+// colors to choose from
 private val PALETTE = listOf(
     Color.Black, Color.Red, Color(0xFFFF9800), Color.Yellow,
     Color(0xFF4CAF50), Color(0xFF2196F3), Color(0xFF9C27B0), Color(0xFF795548),
 )
 
+// toolbar at top
 @Composable
 fun ToolBar(
     brushSize: Float,
@@ -191,7 +197,7 @@ fun ToolBar(
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Brush size
+        // brush size
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Size: ${brushSize.toInt()}", Modifier.width(72.dp))
             Slider(
@@ -202,7 +208,7 @@ fun ToolBar(
             )
         }
 
-        // Brush color + clear
+        // color + clear buttons
         Row(verticalAlignment = Alignment.CenterVertically) {
             LazyRow(
                 modifier = Modifier.weight(1f),
