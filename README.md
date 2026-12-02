@@ -13,3 +13,6 @@ Then:
     Then Simply press the run button at the top of 
     Android Studio and let it build the environment
     for the emulator to run the app
+
+Resources:
+    AI-assistance was used for this assignment
